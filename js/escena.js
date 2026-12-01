@@ -12,6 +12,7 @@
 let ESC_MOVIL = null;       // composición activa: false (apaisada) · true (móvil)
 let MODELO, PANEL, MANDOS, TARJETAS;
 let PUNTO = { x: 0, y: 0 }; // punto del vaso que amplía el modelo
+let ZOOM = false;           // gráfica ampliada (escritorio: sobre la escena; móvil: más alta)
 
 
 // Fija el tamaño del lienzo y la posición de cada elemento. Devuelve true si
@@ -20,6 +21,7 @@ function calcularEscena() {
     const movil = esMovil();
     const cambia = movil !== ESC_MOVIL;
     ESC_MOVIL = movil;
+    if (cambia) ZOOM = false;   // al cambiar de composición la gráfica vuelve a su sitio
     if (!movil) {
         // Retícula de tres columnas iguales de 400 (márgenes y calles de 40):
         // vaso 22–422 · modelo 462–862 · panel 902–1302
@@ -32,14 +34,15 @@ function calcularEscena() {
         GRAPH  = { x: 0, y: 552, w: 1330, h: 128 };
         PLOT   = { x0: 70, x1: 1330 - 190, y0: 552 + 16, y1: 552 + 128 - 28 };
     } else {
-        CV_W = 370; CV_H = 1176;
+        const hg = ZOOM ? 340 : 152;   // ampliada: la tira de la gráfica crece hacia abajo
+        CV_W = 370; CV_H = 1024 + hg;
         TARJETAS = [{ x: 0, y: 0, w: 370, h: 334 }, { x: 0, y: 712, w: 370, h: 300 }];
         VASO_T = { tx: -4, ty: 14 - 56 * 0.66, s: 0.66 };
         MANDOS = { x: 0, y: 346, w: 370 };
         PANEL  = { x: 0, y: 444, w: 370, h: 256, compacto: true };
         MODELO = { cx: 185, cy: 846, r: 122, rotulo: 15 };
-        GRAPH  = { x: 0, y: 1024, w: 370, h: 152 };
-        PLOT   = { x0: 52, x1: 370 - 18, y0: 1024 + 16, y1: 1024 + 152 - 30 };
+        GRAPH  = { x: 0, y: 1024, w: 370, h: hg };
+        PLOT   = { x0: 52, x1: 370 - 18, y0: 1024 + (ZOOM ? 62 : 36), y1: 1024 + hg - 30 };
     }
     // Las partículas se mueven en un cuadrado que rodea el círculo del modelo:
     // el círculo es una ventana sobre la sustancia (sus esquinas no se ven).
@@ -56,6 +59,42 @@ function calcularEscena() {
 
 function colocarMandos() {
     colocarSobreLienzo(document.querySelector('.mandos-placa'), MANDOS, CV_W, CV_H);
+    colocarZoom();
+}
+
+// ── Gráfica ampliable ────────────────────────────────────────────
+// Escritorio: la ampliada se dibuja sobre la parte alta de la escena (vaso y
+// modelo; los mandos de la placa, debajo, y el panel de estado quedan a la vista).
+// Móvil: la tira de la gráfica se hace más alta en su propio sitio.
+const ZOOM_ESC = { x: 18, y: 18, w: 864, h: 394 };
+function zonaZoom() {
+    const Z = ZOOM_ESC;
+    return { G: { x: Z.x, y: Z.y, w: Z.w, h: Z.h }, P: { x0: Z.x + 84, x1: Z.x + Z.w - 190, y0: Z.y + 56, y1: Z.y + Z.h - 44 } };
+}
+function colocarZoom() {
+    const b = document.getElementById('zoom-curva'), c = document.getElementById('zoom-cerrar');
+    if (!b || !c) return;
+    const m = ESC_MOVIL, G = GRAPH;
+    colocarSobreLienzo(b, { x: G.x + G.w - 34, y: G.y + 4, w: 28 }, CV_W, CV_H);
+    b.textContent = ZOOM && m ? '✕' : '⤢';
+    b.setAttribute('aria-pressed', String(ZOOM));
+    const Z = ZOOM_ESC;
+    colocarSobreLienzo(c, { x: Z.x + Z.w - 42, y: Z.y + 10, w: 32 }, CV_W, CV_H);
+    c.hidden = m || !ZOOM;
+}
+function cerrarZoom() { if (ZOOM) ampliarGrafica(); }
+function ampliarGrafica() {
+    ZOOM = !ZOOM;
+    if (ESC_MOVIL) { calcularEscena(); resizeCanvas(CV_W, CV_H); fitCanvas(); }
+    colocarZoom();
+    anunciar({ tag: 'zoom-' + ZOOM + '-' + Date.now(), txt: ZOOM ? i18n.t('{g}, ampliada. Esc para volver.', { g: i18n.t('Gráfica temperatura–tiempo') }) : i18n.t('Gráfica de nuevo en su sitio.') });
+}
+function iniciarZoom() {
+    document.getElementById('zoom-curva').addEventListener('click', ampliarGrafica);
+    document.getElementById('zoom-cerrar').addEventListener('click', cerrarZoom);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && ZOOM && !document.querySelector('.panel-flotante:not([hidden]), .panel-retos:not([hidden])')) ampliarGrafica();
+    });
 }
 
 // Escala la escena para que quepa entera (apaisada) o a lo ancho (móvil).
@@ -63,6 +102,7 @@ function ajustarEscena(cv) { encajarEscena(cv, CV_W, CV_H, ESC_MOVIL); }
 
 function setupEscenaControles() {
     iniciarPopover('btn-ayuda', 'panel-ayuda');   // «?»: ¿Qué es un cambio de estado?
+    iniciarZoom();
     window.addEventListener('load', () => fitCanvas());
     if (document.fonts) document.fonts.ready.then(() => fitCanvas());
     new ResizeObserver(() => fitCanvas()).observe(document.querySelector('.barra-sus'));
@@ -77,6 +117,14 @@ function drawEscena() {
     drawMarcoModelo();
     drawPanelEstado(mensajeDidactico());
     drawGrafica();
+    if (ZOOM && !ESC_MOVIL) {   // escritorio: la ampliada, encima de la parte alta de la escena
+        const Z = ZOOM_ESC;
+        noStroke(); fill(THEME.panelBg);
+        rect(Z.x - 14, Z.y - 14, Z.w + 28, Z.h + 28, 22);
+        rect(Z.x + 360, Z.y, Z.w - 360 + 14, 520 - Z.y, 0);   // lo que asoma del modelo bajo la ampliada
+        const q = zonaZoom();
+        drawGrafica(q.G, q.P, true);
+    }
 }
 
 // tarjeta() está en js/escena-comun.js
@@ -584,13 +632,18 @@ function drawPanelEstado(m) {
 }
 
 // ── Gráfica temperatura–tiempo en una tira ────────────────────────
-function drawGrafica() {
-    const G = GRAPH, compacta = ESC_MOVIL;
+function drawGrafica(G = GRAPH, P = PLOT, grande = false) {
+    const compacta = ESC_MOVIL;
+    const gz = grande || (ESC_MOVIL && ZOOM);   // textos y trazos algo mayores si está ampliada
     if (THEME.fun) { noStroke(); fill(THEME.ink); rect(G.x + 4, G.y + 5, G.w - 4, G.h - 5, 16); }
     stroke(THEME.fun ? THEME.ink : THEME.border); strokeWeight(THEME.fun ? 3 : 1.5); fill(THEME.paper);
     rect(G.x + 1, G.y + 1, G.w - 5, G.h - 7, 16);
 
-    const { x0, x1, y0, y1 } = PLOT;
+    const { x0, x1, y0, y1 } = P;
+    if (gz) {   // ampliada: título arriba a la izquierda
+        noStroke(); fill(THEME.paperInk); textFont(FUENTE_TEXTO); textSize(18); textStyle(BOLD); textAlign(LEFT, BASELINE);
+        text(i18n.t('Temperatura – tiempo'), G.x + 22, G.y + 30); textStyle(NORMAL);
+    }
     const tMax = ejeTiempoMax();
     const xOf = (t) => map(t, 0, tMax, x0, x1);
     // El eje empieza en el extremo de siempre (tRef); solo baja hasta el cero
@@ -600,20 +653,26 @@ function drawGrafica() {
     const tinta = THEME.paperInk;
 
     textFont(FUENTE_TEXTO);
-    textSize(compacta ? 12 : 13);
-    const pasoT = escalaPaso(sus.tMax - tBajo) * (compacta || G.h < 140 ? 2 : 1);
+    textSize(gz ? 14 : compacta ? 12 : 13);
+    const pasoT = escalaPaso(sus.tMax - tBajo) * (compacta && !gz || G.h < 140 ? 2 : 1);
+    const pasoX = tMax / (compacta ? (gz ? 5 : 4) : 10);
+    if (gz) {   // ampliada: cuadrícula fina a medio paso, además de la normal
+        const fina = color(THEME.paperGrid); fina.setAlpha(140);
+        stroke(fina); strokeWeight(1);
+        for (let T = Math.ceil(tBajo / pasoT) * pasoT - pasoT / 2; T <= sus.tMax; T += pasoT) if (T >= tBajo) line(x0, yOf(T), x1, yOf(T));
+        for (let t = pasoX / 2; t <= tMax + 1e-6; t += pasoX) line(xOf(t), y0, xOf(t), y1);
+    }
     for (let T = Math.ceil(tBajo / pasoT) * pasoT; T <= sus.tMax; T += pasoT) {
         stroke(THEME.paperGrid); strokeWeight(1); line(x0, yOf(T), x1, yOf(T));
         noStroke(); fill(tinta); textAlign(RIGHT, CENTER); text(fmtT(T), x0 - 7, yOf(T));
     }
-    const pasoX = tMax / (compacta ? 4 : 10);
     for (let t = 0; t <= tMax + 1e-6; t += pasoX) {
         stroke(THEME.paperGrid); strokeWeight(1); line(xOf(t), y0, xOf(t), y1);
-        noStroke(); fill(tinta); textAlign(CENTER, TOP); text(Math.round(t), xOf(t), y1 + 5);
+        noStroke(); fill(tinta); textAlign(CENTER, TOP); text(Math.round(t), xOf(t), y1 + (gz ? 7 : 5));
     }
     noStroke(); fill(tinta); textAlign(RIGHT, TOP);
-    if (!compacta) text(i18n.t('tiempo (min)'), G.x + G.w - 22, y1 + 5);
-    if (compacta) { textAlign(LEFT, TOP); text('T (°C)', x0 + 6, y0 - 12); }
+    if (!compacta) text(i18n.t('tiempo (min)'), G.x + G.w - 22, y1 + (gz ? 7 : 5));
+    if (compacta) { textAlign(LEFT, TOP); text('T (°C)', x0 + 6, y0 - (gz ? 18 : 12)); }
     else { push(); translate(G.x + 16, (y0 + y1) / 2); rotate(-HALF_PI); textAlign(CENTER, CENTER); text('T (°C)', 0, 0); pop(); }
 
     const ref = (T, nombre) => {
@@ -627,6 +686,7 @@ function drawGrafica() {
 
     if (historial.length < 1) return;
     const tramos = tramosHistorial();
+    const kz = gz ? 1.3 : 1;
 
     // Curva: contorno de tinta y color del tramo (las mesetas, con halo amarillo)
     strokeJoin(ROUND); strokeCap(ROUND); noFill();
@@ -638,11 +698,11 @@ function drawGrafica() {
         endShape();
     };
     let prev = null;
-    for (const tr of tramos) { if (tr.meseta) { const c = color(THEME.change); c.setAlpha(110); trazo(tr, prev, compacta ? 14 : 18, c); } prev = tr.fin; }
+    for (const tr of tramos) { if (tr.meseta) { const c = color(THEME.change); c.setAlpha(110); trazo(tr, prev, (compacta ? 14 : 18) * kz, c); } prev = tr.fin; }
     prev = null;
-    for (const tr of tramos) { trazo(tr, prev, compacta ? 7 : 9, THEME.paperLine); prev = tr.fin; }
+    for (const tr of tramos) { trazo(tr, prev, (compacta ? 7 : 9) * kz, THEME.paperLine); prev = tr.fin; }
     prev = null;
-    for (const tr of tramos) { trazo(tr, prev, compacta ? 3.5 : 5, colorCurva(tr.tramo)); prev = tr.fin; }
+    for (const tr of tramos) { trazo(tr, prev, (compacta ? 3.5 : 5) * kz, colorCurva(tr.tramo)); prev = tr.fin; }
 
     // Rótulos de mesetas y de rampas
     let finRotulo = -Infinity, pisoAnterior = 0;
@@ -676,15 +736,43 @@ function drawGrafica() {
     for (const tr of tramos) {
         if (!tr.meseta || tr.iIni === 0) continue;
         stroke(THEME.paperLine); strokeWeight(2); fill(THEME.change);
-        estrella(xOf(tr.ini.t), yOf(tr.ini.T), compacta ? 8 : 10, compacta ? 3.5 : 4.5);
+        estrella(xOf(tr.ini.t), yOf(tr.ini.T), (compacta ? 8 : 10) * kz, (compacta ? 3.5 : 4.5) * kz);
     }
     // Plumilla que escribe la curva
     const u = historial[historial.length - 1];
     const px = xOf(u.t), py = yOf(u.T);
     stroke(THEME.paperLine); strokeWeight(2.5); strokeJoin(ROUND); fill(THEME.pen);
-    const k = compacta ? 0.8 : 1;
+    const k = (compacta ? 0.8 : 1) * (gz ? 1.2 : 1);
     beginShape(); vertex(px, py); vertex(px + 13 * k, py - 38 * k); vertex(px + 23 * k, py - 34 * k); endShape(CLOSE);
     noStroke(); fill(THEME.paperLine); circle(px, py, 11 * k);
+    if (gz) lecturaCurva(G, P, u, px, py, colorCurvaTexto(u.tramo));
+}
+
+// Ampliada: temperatura y tiempo exactos del punto actual, en píldoras junto a la plumilla
+function lecturaCurva(G, P, u, px, py, col) {
+    const fs = 14, h = fs + 10;
+    textFont(FUENTE_TEXTO); textSize(fs); textStyle(BOLD);
+    const filas = [
+        { txt: 'T = ' + i18n.num(Math.abs(u.T) < 0.05 ? 0 : u.T, 1) + ' °C', c: col },
+        { txt: 't = ' + i18n.num(u.t, 1) + ' min', c: THEME.paperInk },
+    ];
+    filas.forEach(f => { f.w = textWidth(f.txt) + 18; });
+    const w = Math.max(...filas.map(f => f.w));
+    const der = px + 42 + w <= G.x + G.w - 8;
+    const cx = der ? px + 42 + w / 2 : px - 42 - w / 2;
+    let y = Math.max(py - 2 * h - 22, P.y0 + 4);   // apiladas por encima de la línea, lejos de los rótulos de debajo
+    // guías hasta los ejes
+    drawingContext.setLineDash([4, 5]); stroke(col); strokeWeight(1.2);
+    line(px, py, px, P.y1); line(P.x0, py, px, py);
+    drawingContext.setLineDash([]);
+    filas.forEach((f, i) => {
+        const yc = y + i * (h + 6) + h / 2;
+        stroke(f.c); strokeWeight(2); fill(THEME.paper);
+        rect(cx - w / 2, yc - h / 2, w, h, h / 2);
+        noStroke(); fill(f.c); textAlign(CENTER, CENTER); text(f.txt, cx, yc + 1);
+    });
+    textStyle(NORMAL);
+    textFont(THEME.fun ? 'Fredoka' : FUENTE_TEXTO);
 }
 
 function colorCurva(tramo) {

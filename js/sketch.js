@@ -1023,6 +1023,7 @@ function windowResized() {
 //  MODOS
 // ═══════════════════════════════════════════════════════════════════
 function setMode(mode) {
+    if (typeof cerrarZoom === 'function') cerrarZoom();   // la gráfica ampliada vuelve a su sitio
     currentMode = mode;
     document.body.classList.remove('mode-curva', 'mode-fases');
     document.body.classList.add('mode-' + mode);

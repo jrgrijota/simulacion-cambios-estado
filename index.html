@@ -130,6 +130,9 @@
             <div id="escena" class="escena">
                 <div id="canvas-container"></div>
                 <!-- Controles de la placa, colocados bajo la placa dibujada -->
+                <!-- Ampliar la gráfica temperatura–tiempo (✕ para volver; también Esc) -->
+                <button type="button" id="zoom-curva" class="boton-zoom only-curva" aria-pressed="false" aria-label="Ampliar la gráfica de temperatura y tiempo" title="Ampliar">⤢</button>
+                <button type="button" id="zoom-cerrar" class="boton-zoom boton-zoom-cerrar only-curva" aria-label="Volver a la escena" title="Volver a la escena (Esc)" hidden>✕</button>
                 <div class="mandos-lienzo mandos-placa only-curva">
                     <div class="carril grande placa" role="radiogroup" aria-label="Placa">
                         <button type="button" class="carril-btn seg-cold" data-placa="-1" role="radio" aria-checked="false">Enfriar</button>
