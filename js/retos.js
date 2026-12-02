@@ -46,8 +46,10 @@ let retosSesion = null;   // seguimiento de la partida actual (se reinicia con l
 function guardarRetos() { ALMACEN.guardar(retosDatos); }
 
 // Textos de los tres retos de la sustancia actual
+// Los nombres traducidos pueden llevar artículo con mayúscula («El gel»): en mitad de frase, en minúscula
+function enMinuscula(x) { return /^\p{Lu}(?=[\p{Ll}'’])/u.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x; }
 function retosDe(s) {
-    const N = { solid: i18n.t(s.nombres.solid), liquid: i18n.t(s.nombres.liquid), gas: i18n.t(s.nombres.gas) };
+    const N = { solid: enMinuscula(i18n.t(s.nombres.solid)), liquid: enMinuscula(i18n.t(s.nombres.liquid)), gas: enMinuscula(i18n.t(s.nombres.gas)) };
     const clave = s.clave;
     const obj = fmtT(RETO_OBJETIVO[clave]) + ' °C';
     if (s.sublima) return [
@@ -67,7 +69,7 @@ function retosDe(s) {
 // 4 · ¿Hasta qué temperatura se puede enfriar? (es la misma para todas: el cero absoluto)
 function retoMinima(s) {
     const hecho = (retosDatos.retos[s.clave] || [])[3];
-    const txt = i18n.t('Descubre la temperatura más baja a la que se puede enfriar el {s}', { s: i18n.t(s.nombres.solid) });
+    const txt = i18n.t('Descubre la temperatura más baja a la que se puede enfriar el {s}', { s: enMinuscula(i18n.t(s.nombres.solid)) });
     return hecho ? txt + ': ' + fmtT(CERO_ABS) + ' °C' : txt;
 }
 

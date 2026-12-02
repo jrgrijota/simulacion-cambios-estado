@@ -356,8 +356,8 @@ function drawRotulosCilindro(yp, fg, cel, mat) {
         line(44, 220, 44, 120);
         if (sube) { line(34, 132, 44, 116); line(54, 132, 44, 116); } else { line(34, 208, 44, 224); line(54, 208, 44, 224); }
         noStroke(); fill(THEME.text); textStyle(BOLD); textSize(13.5);
-        const ls = sube ? ['tiras del', 'émbolo:', 'baja la', 'presión'] : ['empujas el', 'émbolo:', 'sube la', 'presión'];
-        ls.forEach((l, i) => text(i18n.t(l), 4, 240 + i * 17));
+        const ls = i18n.t(sube ? 'tiras del|émbolo:|baja la|presión' : 'empujas el|émbolo:|sube la|presión').split('|');
+        ls.forEach((l, i) => text(l, 4, 240 + i * 17));
         textStyle(NORMAL);
     } else if (fg <= 0.004) {
         stroke(mut); strokeWeight(2); line(gx - 2, yp + 9, 46, yp + 9);
@@ -369,8 +369,8 @@ function drawRotulosCilindro(yp, fg, cel, mat) {
         const [r, g, b] = mat.gas;
         stroke(ink); strokeWeight(1); fill(r, g, b, yodo ? 200 : 150); rect(2, 63, 10, 10, 2);
         noStroke(); fill(mut); textSize(11);
-        const ls = yodo ? ['gas: vapor', 'violeta,', 'sí se ve'] : ['gas: en', 'realidad', 'es invisible'];
-        ls.forEach((l, i) => text(i18n.t(l), 17, 72 + i * 14));
+        const ls = i18n.t(yodo ? 'gas: vapor|violeta,|sí se ve' : 'gas: en|realidad|es invisible').split('|');
+        ls.forEach((l, i) => text(l, 17, 72 + i * 14));
     }
 }
 
