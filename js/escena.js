@@ -129,6 +129,14 @@ function drawEscena() {
 
 // tarjeta() está en js/escena-comun.js
 
+// Como text(txt, x, y, w, h) de p5, pero con las líneas guardadas (partirLineas
+// memorizada en sketch.js): p5 volvía a medir cada palabra en cada fotograma.
+// Con textAlign(LEFT, TOP) y textLeading() ya fijados; solo caben las líneas que entran en h.
+function textoCaja(txt, x, y, w, h) {
+    const lead = textLeading();
+    partirLineas(txt, w).forEach((l, i) => { if ((i + 1) * lead <= h + 0.5) text(l, x, y + i * lead); });
+}
+
 // ── El vaso, la placa y el termómetro ───────────────────────────────
 // Se dibujan en sus propias coordenadas (las del boceto aprobado: placa de
 // 352 de ancho, vaso de 264 × 286) y se colocan con VASO_T (traslación y escala).
@@ -576,7 +584,7 @@ function drawPanelEstado(m) {
     noStroke(); fill(THEME.text);
     const yMsg = y + pad + th + 14;
     const hMsg = 4 * lead;
-    text(m.txt, x + pad, yMsg, w - 2 * pad, hMsg + 4);
+    textoCaja(m.txt, x + pad, yMsg, w - 2 * pad, hMsg + 4);
     textFont(THEME.fun ? 'Fredoka' : FUENTE_TEXTO);
 
     let yy = yMsg + hMsg + 12;
@@ -626,7 +634,7 @@ function drawPanelEstado(m) {
         textStyle(NORMAL);
         textFont(FUENTE_TEXTO); textSize(14); textLeading(18); textAlign(LEFT, TOP);
         fill(activo ? THEME.text : THEME.textDim);
-        text(i18n.t(F.txt), x + pad + 26, fy + 24, w - 2 * pad - 26, 40);
+        textoCaja(i18n.t(F.txt), x + pad + 26, fy + 24, w - 2 * pad - 26, 40);
         textFont(THEME.fun ? 'Fredoka' : FUENTE_TEXTO);
     });
 }

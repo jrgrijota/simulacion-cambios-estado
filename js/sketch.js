@@ -137,7 +137,7 @@ let limite = 0;          // +1 / −1: la placa se apagó sola al llegar al tope
 function setup() {
     calcularEscena();
     const canvas = createCanvas(CV_W, CV_H);
-    pixelDensity(Math.min(3, Math.max(2, displayDensity())));
+    pixelDensity(1);   // fitCanvas() la ajusta a lo que se ve en pantalla
     canvas.parent('canvas-container');
     canvas.elt.setAttribute('role', 'img');
     canvas.elt.setAttribute('aria-label', i18n.t('Simulación de cambios de estado: recipiente, partículas y gráfica. Los mensajes de la simulación se leen en voz alta.'));
@@ -185,6 +185,7 @@ function setup() {
 }
 
 function draw() {
+    vigilarRendimiento();
     updateTheme();
     if (currentMode === 'curva') {
         clear();
@@ -731,15 +732,16 @@ function termostato(p, objetivo) {
 }
 
 function colisiones() {
-    const dMin = 2 * P_R;
+    const dMin = 2 * P_R, dAlcance2 = (dMin * 1.35) * (dMin * 1.35);
     for (let i = 0; i < P_N; i++) {
         const a = particulas[i];
         for (let j = i + 1; j < P_N; j++) {
             const b = particulas[j];
             if (a.st === 'solid' && b.st === 'solid') continue;
             const dx = b.x - a.x, dy = b.y - a.y;
-            const d = Math.hypot(dx, dy);
-            if (d === 0 || d > dMin * 1.35) continue;
+            const d2 = dx * dx + dy * dy;
+            if (d2 === 0 || d2 > dAlcance2) continue;   // la raíz solo si están cerca
+            const d = Math.sqrt(d2);
             const nx = dx / d, ny = dy / d;
 
             if (d < dMin) {
@@ -798,47 +800,67 @@ function tipoMolecula() {
     return sus.molecula || 'esfera';
 }
 
+// Las partículas se dibujan con «sprites»: cada molécula se pinta una vez
+// (con su borde) en un lienzo pequeño, para unos 48 giros posibles, y cada
+// fotograma solo se estampa con drawImage. Antes eran ~300 círculos con borde
+// por fotograma, lo más caro de la escena en un ordenador lento.
+const N_GIROS = 48;
+let spritesMol = null, spritesClave = '';
+function pintarMolecula(ctx, tipo, ang) {
+    const R = P_R, col = (c) => color(c).toString();
+    const circ = (x, y, d, rell, borde) => {
+        ctx.beginPath(); ctx.arc(x, y, d / 2, 0, TWO_PI);
+        if (rell) { ctx.fillStyle = rell; ctx.fill(); }
+        if (borde) ctx.stroke();
+    };
+    ctx.save();
+    ctx.rotate(ang);
+    ctx.lineWidth = THEME.fun ? 1.8 : 1.2; ctx.strokeStyle = col(THEME.particleEdge);
+    if (tipo === 'h2o') {
+        const a = radians(52), d = R * 0.74, yO = -R * 0.2;
+        circ(0, yO, R * 1.3, col(COL_ATOMO.O), true);
+        circ(-d * sin(a), yO + d * cos(a), R * 0.82, col(COL_ATOMO.H), true);
+        circ( d * sin(a), yO + d * cos(a), R * 0.82, col(COL_ATOMO.H), true);
+    } else if (tipo === 'n2') {
+        circ(-R * 0.42, 0, R * 1.1, col(COL_ATOMO.N), true); circ(R * 0.42, 0, R * 1.1, col(COL_ATOMO.N), true);
+    } else if (tipo === 'i2') {
+        circ(-R * 0.4, 0, R * 1.15, col(COL_ATOMO.I), true); circ(R * 0.4, 0, R * 1.15, col(COL_ATOMO.I), true);
+    } else if (tipo === 'co2') {
+        circ(-R * 0.72, 0, R * 0.9, col(COL_ATOMO.O), true); circ(R * 0.72, 0, R * 0.9, col(COL_ATOMO.O), true);
+        circ(0, 0, R * 0.95, col(COL_ATOMO.C), true);
+    } else {   // esfera (con brillo)
+        const fun = currentMode === 'curva' && THEME.fun;
+        ctx.lineWidth = fun ? 2 : 1.5; ctx.strokeStyle = col(fun ? THEME.ink : THEME.particleEdge);
+        circ(0, 0, R * 2 - 3, col(fun ? '#b9c2cc' : THEME.particle), true);
+        circ(-R * 0.3, -R * 0.3, R * 0.55, 'rgba(255,255,255,0.55)', false);
+    }
+    ctx.restore();
+}
+function prepararSprites(tipo) {
+    const pd = pixelDensity();
+    const clave = [tipo, pd, P_R, currentMode, THEME.fun, THEME.particle, THEME.particleEdge, THEME.ink].join('|');
+    if (spritesMol && clave === spritesClave) return;
+    spritesClave = clave;
+    const lado = Math.ceil(P_R * 3.4 + 6), n = tipo === 'esfera' ? 1 : N_GIROS;
+    spritesMol = { lado, giros: n, lista: [] };
+    for (let i = 0; i < n; i++) {
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = Math.ceil(lado * pd);
+        const c = cv.getContext('2d');
+        c.scale(pd, pd); c.translate(lado / 2, lado / 2);
+        pintarMolecula(c, tipo, i * TWO_PI / n);
+        spritesMol.lista.push(cv);
+    }
+}
 function dibujarParticulas() {
     const tipo = tipoMolecula();
-    stroke(THEME.particleEdge); strokeWeight(THEME.fun ? 1.8 : 1.2);
-    if (tipo === 'esfera') {
-        strokeWeight(1.5); fill(currentMode === 'curva' && THEME.fun ? '#b9c2cc' : THEME.particle);
-        if (currentMode === 'curva' && THEME.fun) { stroke(THEME.ink); strokeWeight(2); }
-        for (const p of particulas) circle(p.x, p.y, P_R * 2 - 3);
-        noStroke(); fill(255, 255, 255, 140);
-        for (const p of particulas) circle(p.x - P_R * 0.3, p.y - P_R * 0.3, P_R * 0.55);
-        return;
-    }
-    const R = P_R;
+    prepararSprites(tipo);
+    const ctx = drawingContext, { lado, giros, lista } = spritesMol, m = lado / 2, pd = pixelDensity();
     for (const p of particulas) {
-        push();
-        translate(p.x, p.y);
-        rotate(p.ang);
-        if (tipo === 'h2o') {
-            // H–O–H con un ángulo de unos 105°; los H, hacia abajo de la molécula
-            // (se dibujan después del O para que se vean bien)
-            const a = radians(52), d = R * 0.74, yO = -R * 0.2;
-            fill(COL_ATOMO.O);
-            circle(0, yO, R * 1.3);
-            fill(COL_ATOMO.H);
-            circle(-d * sin(a), yO + d * cos(a), R * 0.82);
-            circle( d * sin(a), yO + d * cos(a), R * 0.82);
-        } else if (tipo === 'n2') {
-            fill(COL_ATOMO.N);
-            circle(-R * 0.42, 0, R * 1.1);
-            circle( R * 0.42, 0, R * 1.1);
-        } else if (tipo === 'i2') {
-            fill(COL_ATOMO.I);
-            circle(-R * 0.4, 0, R * 1.15);
-            circle( R * 0.4, 0, R * 1.15);
-        } else if (tipo === 'co2') {
-            fill(COL_ATOMO.O);
-            circle(-R * 0.72, 0, R * 0.9);
-            circle( R * 0.72, 0, R * 0.9);
-            fill(COL_ATOMO.C);
-            circle(0, 0, R * 0.95);
-        }
-        pop();
+        let i = 0;
+        if (giros > 1) { i = Math.round(p.ang / TWO_PI * giros) % giros; if (i < 0) i += giros; if (!(i >= 0)) i = 0; }
+        // a píxel entero: estampar en posiciones fraccionarias obliga a interpolar
+        ctx.drawImage(lista[i], Math.round((p.x - m) * pd) / pd, Math.round((p.y - m) * pd) / pd, lado, lado);
     }
 }
 
@@ -869,10 +891,13 @@ function drawParticleWindow() {
     if (verEstelas) {
         const c = color(THEME.particle); c.setAlpha(60);
         stroke(c); strokeWeight(P_R * 0.8);
+        const ctx = drawingContext;
+        ctx.beginPath();
         for (const p of particulas) {
             if (p.st === 'solid') continue;
-            line(p.x, p.y, p.x - p.vx * 4, p.y - p.vy * 4);
+            ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 4, p.y - p.vy * 4);
         }
+        ctx.stroke();
     }
 
     dibujarParticulas();
@@ -898,7 +923,10 @@ function drawUniones() {
     // Una partícula que se está solidificando solo se une a la red al llegar a su hueco
     const enSitio = (s) => s && s.ocupa >= 0 &&
         dist(particulas[s.ocupa].x, particulas[s.ocupa].y, s.x, s.y) < 6;
+    const ctx = drawingContext;
+    // Cada familia de uniones es un solo trazado (un único stroke)
     stroke(THEME.bond); strokeWeight(3);
+    ctx.beginPath();
     for (const s of sitios) {
         if (!enSitio(s)) continue;
         const a = particulas[s.ocupa];
@@ -906,13 +934,15 @@ function drawUniones() {
                               s.fila < P_ROWS - 1 ? sitios[(s.fila + 1) * P_COLS + s.col] : null]) {
             if (enSitio(vecino)) {
                 const b = particulas[vecino.ocupa];
-                line(a.x, a.y, b.x, b.y);
+                ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
             }
         }
     }
+    ctx.stroke();
     const c = color(THEME.bond); c.setAlpha(110);
     stroke(c); strokeWeight(1.3);
     const dMax = 2 * P_R * 1.3;
+    ctx.beginPath();
     for (let i = 0; i < P_N; i++) {
         const a = particulas[i];
         if (a.st !== 'liquid') continue;
@@ -920,10 +950,11 @@ function drawUniones() {
             const b = particulas[j];
             if (b.st !== 'liquid') continue;
             if (abs(a.x - b.x) < dMax && abs(a.y - b.y) < dMax && dist(a.x, a.y, b.x, b.y) < dMax) {
-                line(a.x, a.y, b.x, b.y);
+                ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
             }
         }
     }
+    ctx.stroke();
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -989,6 +1020,22 @@ function fmtT(t) {
 }
 
 
+// Partir un texto en líneas mide cada palabra (textWidth) y se repetía en
+// cada fotograma con el mismo texto: se guarda el resultado por texto, ancho y
+// fuente. (partirLineas y partirRico son de js/escena-comun.js.)
+function memorizarPartir(f, clave, estiloNormal) {
+    const cache = new Map();
+    return function (a, w) {
+        const k = clave(a) + '|' + w + '|' + drawingContext.font;
+        let r = cache.get(k);
+        if (r && estiloNormal) textStyle(NORMAL);   // como al terminar la función original
+        if (!r) { if (cache.size > 300) cache.clear(); r = f(a, w); cache.set(k, r); }
+        return r;
+    };
+}
+partirLineas = memorizarPartir(partirLineas, (t) => t);
+partirRico = memorizarPartir(partirRico, (t) => JSON.stringify(t), true);
+
 // ═══════════════════════════════════════════════════════════════════
 //  TAMAÑO DEL CANVAS Y ACCESIBILIDAD
 // ═══════════════════════════════════════════════════════════════════
@@ -1000,6 +1047,27 @@ function fitCanvas() {
     const cv = cont.querySelector('canvas');
     if (!cv) return;
     ajustarEscena(cv);
+    // Resolución del lienzo: la que se ve en pantalla, ni más ni menos (entre 1 y 2).
+    const d = densidadAdecuada(cv);
+    if (Math.abs(d - pixelDensity()) > 0.01) { pixelDensity(d); ajustarEscena(cv); }
+}
+let topeDensidad = 2;           // baja sola si el ordenador no llega a unos 40 fotogramas por segundo
+function densidadAdecuada(cv) {
+    const visto = cv.getBoundingClientRect().width / CV_W * displayDensity();
+    return constrain(Math.ceil(visto * 4) / 4, 1, topeDensidad);
+}
+// Cada 3 s: si van menos de 40 fps, se baja la resolución un escalón (hasta 1)
+let fpsMarca = { t: 0, f: 0 };
+function vigilarRendimiento() {
+    const ahora = performance.now();
+    if (!fpsMarca.t) { fpsMarca = { t: ahora, f: frameCount }; return; }
+    if (ahora - fpsMarca.t < 3000) return;
+    if (ahora - fpsMarca.t > 4500) { fpsMarca = { t: ahora, f: frameCount }; return; }   // pestaña oculta o lienzo fuera de la vista: no cuenta
+    const fps = (frameCount - fpsMarca.f) * 1000 / (ahora - fpsMarca.t);
+    fpsMarca = { t: ahora, f: frameCount };
+    if (document.hidden || fps >= 40 || pixelDensity() <= 1) return;
+    topeDensidad = Math.max(1, pixelDensity() - 0.25);
+    fitCanvas();
 }
 
 function windowResized() {
