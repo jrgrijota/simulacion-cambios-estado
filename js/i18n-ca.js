@@ -383,7 +383,7 @@ window.I18N_CA = {
     "Gráfica de nuevo en su sitio.": "Gràfica de nou al seu lloc.",
     "Temperatura – tiempo": "Temperatura – temps",
     "tiempo (min)": "temps (min)",
-    "MESETA DE {n}": "PLATÓ DE {n}",
+    "MESETA DE {n}": "REPLÀ DE {n}",
     "gas: en realidad es invisible": "gas: en realitat és invisible",
     "CERO ABSOLUTO": "ZERO ABSOLUT",
     "Las partículas se han quedado quietas: ya no se les puede quitar más energía. Es la temperatura más baja posible y la placa se ha apagado sola. Calienta para seguir.": "Les partícules s'han quedat quietes: ja no se'ls pot treure més energia. És la temperatura més baixa possible i la placa s'ha apagat sola. Escalfa per continuar.",
