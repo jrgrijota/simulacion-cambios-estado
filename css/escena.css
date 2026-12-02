@@ -37,3 +37,18 @@
 .boton-zoom-cerrar { height: calc(var(--u) * 32); font-size: calc(var(--u) * var(--l17)); }
 body.theme-contrast .boton-zoom { background: #000; color: #fff; border-color: #ffff00; }
 .boton-zoom[hidden] { display: none; }
+
+/* ── Aviso de la versión anterior (discreto, abajo a la izquierda, lejos del sello; se puede cerrar) ── */
+.aviso-clasica {
+    position: fixed; left: 14px; bottom: 6px; z-index: 30; display: flex; align-items: center; gap: 6px;
+    padding: 2px 3px 2px 12px; border-radius: 999px; background: var(--hundido, rgba(0,0,0,.25)); border: 1.5px solid var(--line, #8884);
+    color: var(--muted, inherit); font: 500 .8rem system-ui, sans-serif; white-space: nowrap;
+}
+.aviso-clasica[hidden] { display: none; }
+.aviso-clasica a { color: var(--accent); font-weight: 600; }
+.aviso-clasica small { font-size: .74rem; opacity: .85; }
+.aviso-clasica .boton-cerrar { flex: none; width: 22px; height: 22px; min-width: 0; padding: 0; font-size: .72rem; }
+@media (max-width: 760px) {
+    .aviso-clasica { position: static; margin: 0 10px 8px; white-space: normal; width: fit-content; }
+    .aviso-clasica small { display: none; }
+}

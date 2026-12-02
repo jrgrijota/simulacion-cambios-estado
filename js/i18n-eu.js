@@ -328,5 +328,11 @@ window.I18N_EU = {
     'Claro': 'Argia',
     'Alto contraste': 'Kontraste handia',
   // Sello de la zona de simulación (js/sello.js)
-  'Más simulaciones en simulaciencia.es': 'Simulazio gehiago simulaciencia.es webgunean'
+  'Más simulaciones en simulaciencia.es': 'Simulazio gehiago simulaciencia.es webgunean',
+
+    // ── Aviso de la versión anterior ──
+    "Versión renovada ·": "Bertsio berritua ·",
+    "abrir la anterior": "ireki aurrekoa",
+    "(hasta el 1 de marzo de 2027)": "(2027ko martxoaren 1era arte)",
+    "Cerrar el aviso": "Itxi oharra",
 };

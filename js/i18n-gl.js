@@ -328,5 +328,11 @@ window.I18N_GL = {
     'Claro': 'Claro',
     'Alto contraste': 'Alto contraste',
   // Sello de la zona de simulación (js/sello.js)
-  'Más simulaciones en simulaciencia.es': 'Máis simulacións en simulaciencia.es'
+  'Más simulaciones en simulaciencia.es': 'Máis simulacións en simulaciencia.es',
+
+    // ── Aviso de la versión anterior ──
+    "Versión renovada ·": "Versión renovada ·",
+    "abrir la anterior": "abrir a anterior",
+    "(hasta el 1 de marzo de 2027)": "(ata o 1 de marzo de 2027)",
+    "Cerrar el aviso": "Pechar o aviso",
 };
