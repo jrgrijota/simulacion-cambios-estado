@@ -47,7 +47,7 @@ function guardarRetos() { ALMACEN.guardar(retosDatos); }
 
 // Textos de los tres retos de la sustancia actual
 // Los nombres traducidos pueden llevar artículo con mayúscula («El gel»): en mitad de frase, en minúscula
-function enMinuscula(x) { return /^\p{Lu}(?=[\p{Ll}'’])/u.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x; }
+function enMinuscula(x) { return /^\p{Lu}(?=[\p{Ll}'’ ])/u.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x; }
 function retosDe(s) {
     const N = { solid: enMinuscula(i18n.t(s.nombres.solid)), liquid: enMinuscula(i18n.t(s.nombres.liquid)), gas: enMinuscula(i18n.t(s.nombres.gas)) };
     const clave = s.clave;
