@@ -1036,6 +1036,53 @@ function memorizarPartir(f, clave, estiloNormal) {
 partirLineas = memorizarPartir(partirLineas, (t) => t);
 partirRico = memorizarPartir(partirRico, (t) => JSON.stringify(t), true);
 
+// ── Capas estáticas en caché ─────────────────────────────────────
+// Lo que no se mueve (paneles de texto, gráfica parada, placa…) se dibuja una
+// vez y se guarda una copia de ese rectángulo del lienzo; mientras no cambie
+// su «clave» (contenido, tema, idioma, tamaño, densidad) solo se estampa la
+// copia. Solo vale para zonas que, en el momento de dibujarlas, no tienen
+// debajo nada que se mueva (se copia lo que haya en el lienzo).
+const CAPAS = {};
+let capasActivas = true;        // false: dibuja siempre (para comparar en pruebas)
+let claveGenFrame = -1, claveGenVal = '';
+function claveGeneral() {
+    if (claveGenFrame === frameCount) return claveGenVal;   // una vez por fotograma
+    claveGenFrame = frameCount;
+    return claveGenVal = [pixelDensity(), CV_W, CV_H, currentMode, ESC_MOVIL, ZOOM, i18n.lang, document.body.className,
+            THEME.panelBg, THEME.ink, THEME.text, THEME.border, THEME.accent,
+            document.fonts && document.fonts.check('600 12px Fredoka')].join('|');
+}
+// (x, y, w, h) en coordenadas del lienzo, medidos con la transformación actual
+// ya resuelta por quien llama. Devuelve true si estampó la copia.
+function conCapa(id, clave, x, y, w, h, dibujar) {
+    const cv = drawingContext.canvas, pd = pixelDensity();
+    const X = Math.max(0, Math.floor(x * pd)), Y = Math.max(0, Math.floor(y * pd));
+    const W = Math.min(cv.width - X, Math.ceil(w * pd) + 2), H = Math.min(cv.height - Y, Math.ceil(h * pd) + 2);
+    const k = clave + '#' + claveGeneral() + '#' + [X, Y, W, H].join(',');
+    const c = CAPAS[id];
+    if (capasActivas && c && c.k === k && W > 0 && H > 0) {
+        drawingContext.save();
+        drawingContext.setTransform(1, 0, 0, 1, 0, 0);
+        drawingContext.drawImage(c.cv, X, Y);
+        drawingContext.restore();
+        return true;
+    }
+    dibujar();
+    // Copiar el rectángulo obliga a terminar de pintar lo que hay en el lienzo: solo se
+    // hace cuando la clave lleva 3 fotogramas seguidos igual (si cambia a cada rato,
+    // como la gráfica mientras se calienta, cachearla costaría más que dibujarla).
+    const e = ESTABLE[id] || (ESTABLE[id] = { k: '', n: 0 });
+    if (e.k === k) e.n++; else { e.k = k; e.n = 1; }
+    if (e.n >= 3 && W > 0 && H > 0) {
+        const copia = c ? c.cv : document.createElement('canvas');
+        copia.width = W; copia.height = H;      // (también la vacía)
+        copia.getContext('2d').drawImage(cv, X, Y, W, H, 0, 0, W, H);
+        CAPAS[id] = { k, cv: copia };
+    }
+    return false;
+}
+const ESTABLE = {};
+
 // ═══════════════════════════════════════════════════════════════════
 //  TAMAÑO DEL CANVAS Y ACCESIBILIDAD
 // ═══════════════════════════════════════════════════════════════════

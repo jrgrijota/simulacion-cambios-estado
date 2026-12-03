@@ -115,8 +115,13 @@ function drawEscena() {
     if (!ESC_MOVIL) drawCono();
     drawParticleWindow();
     drawMarcoModelo();
-    drawPanelEstado(mensajeDidactico());
-    drawGrafica();
+    const msg = mensajeDidactico();
+    const animando = msg.tag !== rotuloTag || millis() - rotuloDesde < 500;   // el rótulo da un salto al cambiar
+    conCapa('panel', animando ? 'anim' + frameCount : [msg.tag, msg.txt, Math.round(estado.fs * 700), Math.round(estado.fl * 700), Math.round(estado.fg * 700)].join('|'),
+        PANEL.x - 2, PANEL.y - 2, PANEL.w + 6, PANEL.h + 12, () => drawPanelEstado(msg));
+    const ult = historial[historial.length - 1];
+    conCapa('grafica', [historial.length, ult ? ult.t + '/' + ult.T : '', sus.tMin, sus.tf, sus.teb, sus.tMax, estado.T < sus.tRef - 0.01].join('|'),
+        GRAPH.x - 2, GRAPH.y - 2, GRAPH.w + 6, GRAPH.h + 8, () => drawGrafica());
     if (ZOOM && !ESC_MOVIL) {   // escritorio: la ampliada, encima de la parte alta de la escena
         const Z = ZOOM_ESC;
         noStroke(); fill(THEME.panelBg);
@@ -169,7 +174,10 @@ function drawRecipiente() {
         g.addColorStop(0, THEME.foco || 'rgba(45,119,173,0.55)'); g.addColorStop(1, 'rgba(45,119,173,0)');
         ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(250, 330, 230, 210, 0, 0, TWO_PI); ctx.fill();
     }
-    drawPlaca();
+    {   // la placa (y el foco que tiene detrás) solo cambia con la potencia
+        const a = aEscena({ x: 60, y: 440 }), b = aEscena({ x: 440, y: 540 });
+        conCapa('placa', [Math.round(potencia * 200), sus.molecula].join('|'), a.x, a.y, b.x - a.x, b.y - a.y, drawPlaca);
+    }
 
     const fondo = VASO.y + VASO.h;
     const hLiq = LIQ_MAX * estado.fl;
@@ -515,11 +523,17 @@ function drawTermometro(T) {
     textFont(FUENTE_TEXTO); textSize(17); textStyle(BOLD);
     const marca = (t, etiqueta, col, izq) => {
         const y = yOf(t);
+        // Si la marca cae a la altura de la tapa del vaso, el rótulo se tapaba con ella:
+        // pasa a la derecha del tubo (donde no hay vaso) y baja un poco para no rozar
+        // la etiqueta «temperatura constante».
+        const lado = izq && y > VASO.y - 16 && y < VASO.y + 30;
+        const dy = lado ? 8 : 0;
+        if (lado) izq = false;
         stroke(col); strokeWeight(3);
         if (izq) line(x - tubo / 2, y, x - tubo / 2 - 12, y);
         else     line(x + tubo / 2, y, x + tubo / 2 + 34, y);
         noStroke(); fill(col); textAlign(izq ? RIGHT : LEFT, CENTER);
-        text(`${etiqueta} ${fmtT(t)} °C`, izq ? x - tubo / 2 - 17 : x + tubo / 2 + 38, y);
+        text(`${etiqueta} ${fmtT(t)} °C`, izq ? x - tubo / 2 - 17 : x + tubo / 2 + 38, y + dy);
     };
     if (sus.sublima) marca(sus.tf, i18n.t('sublimación'), THEME.change, false);
     else {

@@ -124,9 +124,11 @@ function drawFasesEscena() {
     drawCilindro(sit, c);
     drawDiagramaFases(sit, c);
     const m = mensajeFases();
-    drawPanelFases(m);
+    const animando = m.tag !== rotuloTag || millis() - rotuloDesde < 500;   // el rótulo da un salto al cambiar
+    conCapa('panelF', animando ? 'anim' + frameCount : [m.tag, m.txt, textoAEstaPresion()].join('|'),
+        FX.panel.x - 2, FX.panel.y - 2, FX.panel.w + 8, FX.panel.h + 10, () => drawPanelFases(m));
     drawModeloFases(sit);
-    drawPiensa();
+    conCapa('piensa', claveDiagrama(), FX.piensa.x - 2, FX.piensa.y - 2, FX.piensa.w + 8, FX.piensa.h + 10, drawPiensa);
     if (frameCount % 4 === 0) {
         anunciar(m);
         if (typeof retosFasesComprobar === 'function') retosFasesComprobar();
@@ -699,6 +701,12 @@ function drawModeloFases(sit) {
         ['liquid', 'solid', 'gas'].filter(s => s !== f).forEach(s => items.push({ on: false, n: nombre[s], d: corto[s] }));
     }
     const paso = items.length > 3 ? fs * 3.5 : fs * 4.3;
+    // La leyenda solo cambia con la situación, el tema y el idioma: va en caché
+    conCapa('leyenda', items.map(it => it.n + it.d + it.on + (it.anillo ? 'o' : '')).join('|'),
+        L.x - 6, L.y - fs - 6, L.w + 12, items.length * paso + fs, () => dibujarLeyendaF(items, L, fs, paso));
+    textStyle(NORMAL);
+}
+function dibujarLeyendaF(items, L, fs, paso) {
     let yy = L.y;
     for (const it of items) {
         if (it.anillo) {
