@@ -65,4 +65,5 @@ body.theme-contrast .boton-zoom { background: #000; color: #fff; border-color: #
 @media (min-width: 1181px) and (max-width: 1700px) {
     .barra-sus { flex-wrap: wrap; }
     .sus-info { order: 3; flex: 1 1 320px; }
+    .barra-sus #btn-reiniciar { order: 2; }
 }
