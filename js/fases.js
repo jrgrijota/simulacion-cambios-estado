@@ -383,8 +383,8 @@ function avanzarFracciones(sit) {
 // entre dos de los estados que conviven. La sublimación, más rara, sale menos.
 let ultimoIntercambio = 0;
 function equilibrioDinamico(sit) {
-    if (!sit.tipo || millis() - ultimoIntercambio < 650) return;
-    ultimoIntercambio = millis();
+    if (!sit.tipo || relojSim() - ultimoIntercambio < 650) return;
+    ultimoIntercambio = relojSim();
     let par = sit.fases;
     if (sit.tipo === 'triple') {
         par = random() < 0.2 ? ['solid', 'gas'] : random([['solid', 'liquid'], ['liquid', 'gas']]);

@@ -424,4 +424,11 @@ window.I18N_EU = {
     "Modelo de átomos": "Atomo-eredua",
     "Modelo de moléculas": "Molekula-eredua",
     "Modelo: así imaginamos los átomos de hierro": "Eredua: horrela irudikatzen ditugu burdinaren atomoak",
+    // Enlace para clase (v1.3)
+    "Enlace para clase": "Klaserako esteka",
+    "Copia un enlace que abre la simulación tal como está ahora": "Simulazioa orain dagoen bezala irekitzen duen esteka kopiatzen du",
+    "el modo {m} con {s}": "{m} modua, {s} erabilita",
+    "a {T} °C y {P} atm": "{T} °C eta {P} atm",
+    "con la placa calentando al {n} %": "plaka {n} %-ra berotzen",
+    "con la placa enfriando al {n} %": "plaka {n} %-ra hozten"
 };

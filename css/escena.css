@@ -17,6 +17,14 @@
 .mandos-placa .seg-hot[aria-checked="true"]  { background: var(--hot); color: #1a0d07; }
 .mandos-placa .seg-cold[aria-checked="true"] { background: var(--cold); color: #06213a; }
 .mandos-placa .seg-off[aria-checked="true"]  { background: var(--muted); color: var(--bg1); }
+/* Contraste 4,5:1: en claro y SimulaCiencia el fondo de «Calentar» es oscuro */
+body.theme-light .mandos-placa .seg-hot[aria-checked="true"],
+body.theme-marca .mandos-placa .seg-hot[aria-checked="true"] { color: #ffffff; }
+/* En el móvil el botón de Retos solo enseña la estrella: el nombre queda para lectores de pantalla */
+@media (max-width: 760px) {
+    .boton-retos .btn-retos-txt { display: inline-block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .boton-retos { position: relative; }
+}
 
 /* Mandos del diagrama: sin separación general (la llevan sus filas) */
 .mandos-fases { gap: 0; }
@@ -51,4 +59,10 @@ body.theme-contrast .boton-zoom { background: #000; color: #fff; border-color: #
 @media (max-width: 760px) {
     .aviso-clasica { position: static; margin: 0 10px 8px; white-space: normal; width: fit-content; }
     .aviso-clasica small { display: none; }
+}
+
+/* Con el grupo de pausa y el enlace la fila de contexto va llena: lo que no cabe baja a la línea siguiente, con el texto de la sustancia */
+@media (min-width: 1181px) and (max-width: 1700px) {
+    .barra-sus { flex-wrap: wrap; }
+    .sus-info { order: 3; flex: 1 1 320px; }
 }

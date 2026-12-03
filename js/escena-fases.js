@@ -113,8 +113,12 @@ function fraseCambio(c) {
 function drawFasesEscena() {
     detectarCambio();
     const sit = situacion();
-    if (avanzarFracciones(sit)) equilibrioDinamico(sit);
-    updateParticles(fasesFr, agitacionFases());
+    // Un paso de la simulación por fotograma a ritmo 1; en pausa, ninguno
+    for (let i = 0; i < pasosFotograma; i++) {
+        pasosSim++;
+        if (avanzarFracciones(sit)) equilibrioDinamico(sit);
+        updateParticles(fasesFr, agitacionFases());
+    }
 
     const c = celebracion();
     const clave = c ? c.tipo + c.t : '';
@@ -179,7 +183,7 @@ function drawCilindro(sit, cel) {
     const top = base - hS - hL;
     const objetivo = fg > 0.004 ? lerp(top - 16, 58, min(1, fg * 4)) : top - 16;
     if (embY === null) embY = objetivo;
-    embY += (objetivo - embY) * 0.12;
+    if (pasosFotograma > 0) embY += (objetivo - embY) * 0.12;
     const yp = embY;
     const flota = claveDiagrama() === 'agua';
 
@@ -199,7 +203,7 @@ function drawCilindro(sit, cel) {
     if (flota && hL > 1) { yLiq1 = base; yLiq0 = base - hL; ySol1 = yLiq0 + hS * 0.25; ySol0 = ySol1 - hS; }
     else { ySol1 = base; ySol0 = base - hS; yLiq1 = ySol0; yLiq0 = ySol0 - hL; }
     if (hL > 0.5) {
-        const ola = (x) => conGas ? sin(x * 0.05 + frameCount * 0.06) * 3 : 0;
+        const ola = (x) => conGas ? sin(x * 0.05 + pasosSim * 0.06) * 3 : 0;
         fill(mat.liquido); noStroke();
         beginShape(); vertex(gx, yLiq1 + 2);
         for (let x = 0; x <= gw; x += 6) vertex(gx + x, yLiq0 + ola(x));
@@ -267,13 +271,13 @@ function drawSolidoF(mat, y0, y1, ink) {
 function drawBurbujasF(sit, y0, y1) {
     const hierve = (sit.tipo === 'vaporizacion' || sit.tipo === 'triple') && !MOV_REDUCIDO;
     const { gx, gw } = CIL;
-    if (hierve && burbujasF.length < 14 && random() < 0.25) {
+    if (hierve && pasosFotograma > 0 && burbujasF.length < 14 && random() < 0.25) {
         burbujasF.push({ x: random(gx + 14, gx + gw - 46), y: y1 - 6, r: random(3, 9), v: random(0.6, 1.4) });
     }
     noFill(); stroke('#e8f7ff'); strokeWeight(2);
     for (let i = burbujasF.length - 1; i >= 0; i--) {
         const b = burbujasF[i];
-        b.y -= b.v; b.r += 0.02;
+        if (pasosFotograma > 0) { b.y -= b.v; b.r += 0.02; }
         if (b.y < y0 + b.r || !hierve && b.y < y0 + 30) { burbujasF.splice(i, 1); continue; }
         fill(217, 241, 255, 64); circle(b.x, b.y, 2 * b.r);
     }

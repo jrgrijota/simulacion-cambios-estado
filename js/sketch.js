@@ -125,7 +125,14 @@ let energia = 0;         // energía almacenada (unidades didácticas)
 let energiaInicial = 0;  // energía al reiniciar (para contar solo la aportada)
 let tiempo  = 0;         // tiempo simulado (min)
 let potencia = 0;        // -1 (enfriar al máximo) … +1 (calentar al máximo)
-const velocidad = 1.3;   // multiplicador de tiempo (fijo, sin botones: un 30 % más rápido que antes)
+const velocidad = 1.3;   // multiplicador de tiempo: es el ritmo «1» del transporte (pausa, ⏭, ½ y ¼ están en js/escena-comun.js)
+// Reloj de la simulación: un paso por fotograma a ritmo 1. A cámara lenta o en pausa
+// no avanza, así que los destellos, la vibración del sólido y el equilibrio dinámico
+// van con él y no con millis().
+let pasosSim = 0;          // pasos de la simulación desde que se abrió la página
+let pasosFotograma = 0;    // pasos que toca dar en este fotograma (0 en pausa y entre pasos a ritmo ½ y ¼)
+const MS_PASO = 1000 / 60;
+function relojSim() { return pasosSim * MS_PASO; }
 let estado;              // resultado de estadoDesdeEnergia()
 let limite = 0;          // +1 / −1: la placa se apagó sola al llegar al tope / al fondo
 
@@ -156,6 +163,14 @@ function setup() {
     setupEscenaControles();
     cambiarSustancia('agua');
 
+    // Pausa, paso a paso y cámara lenta (barra espaciadora, «.»): js/escena-comun.js.
+    // Con ?pausa=1 la escena corre 1,5 s (lo que tardan las partículas en asentarse tras
+    // elegir temperatura y presión) y se para.
+    iniciarTransporte({ hueco: '#transporte', calentar: 90 });
+    // Enlace para clase: los mismos parámetros que ya leen las fichas (ver abajo)
+    iniciarEnlaceClase({ ruta: 'cambios-estado', parametros: parametrosClase, nota: notaClase });
+    ayudaTeclado();
+
     // Ajustes de la dirección (fichas del alumnado): ver js/parametros.js.
     // «sustancia», «temperatura» y «presion» (en atm) valen para el modo en el que
     // se abra; la presión del diagrama va en escala logarítmica.
@@ -181,17 +196,52 @@ function setup() {
             const pos = 1000 * (Math.log(pAtm) - Math.log(dg.pMin)) / (Math.log(dg.pMax) - Math.log(dg.pMin));
             urlParam.range('slider-fases-P')(String(pos));
         },
+        ...TIEMPO.ui.urlParam,
     });
+}
+
+// ═════════ ENLACE PARA CLASE (js/escena-comun.js, apartado 11) ═════════
+// Los mismos nombres que lee aplicarParametrosUrl en setup(): modo, sustancia,
+// potencia y placa (calentar y enfriar); temperatura y presion en atm (diagrama).
+function parametrosClase(p) {
+    if (currentMode === 'fases') {
+        p.set('modo', 'fases');
+        if (claveDiagrama() !== 'agua') p.set('sustancia', claveDiagrama());
+        p.set('temperatura', String(Math.round(fT)));
+        p.set('presion', String(+fP.toPrecision(3)));
+        return;
+    }
+    if (sus.clave !== 'agua') p.set('sustancia', sus.clave === 'hieloSeco' ? 'hielo-seco' : sus.clave);
+    if (potencia !== 0) { p.set('potencia', String(Math.round(Math.abs(potencia) * 100))); p.set('placa', potencia > 0 ? 'calentar' : 'enfriar'); }
+    if (!verUniones) p.set('uniones', '0');
+    if (!verEstelas) p.set('estelas', '0');
+}
+function notaClase(partes) {
+    const minus = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+    if (currentMode === 'fases') {
+        partes.push(i18n.t('el modo {m} con {s}', { m: i18n.t('Presión y temperatura'), s: i18n.t(dg.nombre) }));
+        partes.push(i18n.t('a {T} °C y {P} atm', { T: fmtT(fT), P: fmtP(fP) }));
+        return;
+    }
+    partes.push(i18n.t('el modo {m} con {s}', { m: i18n.t('Calentar y enfriar'), s: minus(i18n.t(sus.nombre)) }));
+    if (potencia !== 0) partes.push(i18n.t(potencia > 0 ? 'con la placa calentando al {n} %' : 'con la placa enfriando al {n} %', { n: Math.round(Math.abs(potencia) * 100) }));
 }
 
 function draw() {
     vigilarRendimiento();
     updateTheme();
+    // Pausa, paso a paso y cámara lenta (js/escena-comun.js, apartado 10)
+    pasosFotograma = pasosDelFotograma();
+    const dtPaso = TIEMPO.pausa ? 1 / 60 : min(deltaTime / 1000, 0.1);
     if (currentMode === 'curva') {
         clear();
         textFont(THEME.fun ? 'Fredoka' : FUENTE_TEXTO);
-        actualizarModelo();
-        updateParticles(estado, agitacion(estado.T, sus.tMin, sus.tf, sus.teb, sus.tMax));
+        if (!historial.length) registrarMuestra();   // el primer punto de la gráfica, aunque se abra en pausa
+        for (let i = 0; i < pasosFotograma; i++) {
+            pasosSim++;
+            actualizarModelo(dtPaso * velocidad);
+            updateParticles(estado, agitacion(estado.T, sus.tMin, sus.tf, sus.teb, sus.tMax));
+        }
         drawEscena();
         if (frameCount % 4 === 0) updateCurvaUI();
         return;
@@ -268,7 +318,7 @@ function energiaSolido(T, s) {
     return s.eFrio + (s.segE[0] - s.eFrio) * constrain((T - s.tRef) / (s.tf - s.tRef), 0, 1);
 }
 
-function actualizarModelo() {
+function actualizarModelo(dt) {
     // El reloj no arranca hasta que se enciende la placa por primera vez:
     // así la gráfica no se llena de una línea plana mientras nadie toca nada.
     if (tiempo === 0 && potencia === 0) {
@@ -276,7 +326,6 @@ function actualizarModelo() {
         if (!historial.length) registrarMuestra();
         return;
     }
-    const dt = min(deltaTime / 1000, 0.1) * velocidad;
     tiempo += dt;
     energia = constrain(energia + potencia * POT_MAX * dt, 0, sus.eTot);
     // Al llegar al extremo del termómetro se apaga la placa: si siguiera
@@ -291,6 +340,7 @@ function actualizarModelo() {
     registrarMuestra();
 }
 
+function reiniciarYSeguir() { reiniciar(); if (TIEMPO.pausa) TIEMPO.ui.pausar(false); }
 function reiniciar() {
     energia = energiaSolido(sus.tIni, sus);
     energiaInicial = energia;
@@ -389,7 +439,7 @@ function setupCurvaControls() {
         });
     });
 
-    document.getElementById('btn-reiniciar').addEventListener('click', reiniciar);
+    document.getElementById('btn-reiniciar').addEventListener('click', reiniciarYSeguir);
 
     // Atajo de teclado: R (reiniciar).
     // No actúan si el foco está en un control, que ya usa esas teclas.
@@ -397,7 +447,7 @@ function setupCurvaControls() {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         if (currentMode !== 'curva') return;
         if (e.target.closest('button, input, select, textarea, summary, a')) return;
-        if (e.key === 'r' || e.key === 'R') reiniciar();
+        if (e.key === 'r' || e.key === 'R') reiniciarYSeguir();
     });
 
     const chkUniones = document.getElementById('check-uniones');
@@ -569,7 +619,7 @@ function intercambiarEstados(a, b) {
     const tiene = (st) => particulas.some(p => p.st === st);
     if (!tiene(a) || !tiene(b)) return;
     const par = [a, b].sort().join('+');     // 'gas+liquid', 'liquid+solid', 'gas+solid'
-    const ahora = millis();
+    const ahora = relojSim();
 
     if (par === 'gas+liquid') {
         const liq = particulas.filter(p => p.st === 'liquid').reduce((m, p) => (p.y < m.y ? p : m));
@@ -611,7 +661,7 @@ function asignarEstados(est) {
         const p = particulas[s.ocupa];
         p.st = 'liquid'; p.sitio = null; s.ocupa = -1;
         p.vy = -0.8 * K_VEL; p.vx = random(-0.8, 0.8) * K_VEL;
-        p.flash = millis();
+        p.flash = relojSim();
         cS--;
     }
     // Solidificación: la partícula libre más cercana ocupa el siguiente hueco de la red
@@ -635,7 +685,7 @@ function asignarEstados(est) {
         if (liq.length === 0) break;
         const p = liq.reduce((a, b) => (b.y < a.y ? b : a));
         p.st = 'gas'; p.vy = -3 * K_VEL; p.vx = random(-2, 2) * K_VEL;
-        p.flash = millis();
+        p.flash = relojSim();
         cG++;
     }
     // Condensación: la partícula de gas más baja vuelve al líquido
@@ -666,7 +716,7 @@ function updateParticles(est, ag) {
     asignarEstados(est);
 
     const ampSol = ag.ampSol * K_VEL, vLiq = ag.vLiq * K_VEL, vGas = ag.vGas * K_VEL;
-    const t = millis() * 0.02;
+    const t = relojSim() * 0.02;
     flotar();
 
     for (const p of particulas) {
@@ -865,6 +915,14 @@ function dibujarParticulas() {
 }
 
 function drawParticleWindow() {
+    // A cámara lenta, entre dos pasos las partículas se dibujan donde van a estar
+    // (así a ritmo ¼ el movimiento no va a saltos); se devuelven a su sitio al acabar.
+    const fr = TIEMPO.pausa ? 0 : TIEMPO.fraccion;
+    if (fr > 0) for (const p of particulas) { p.x += p.vx * fr; p.y += p.vy * fr; }
+    dibujarVentanaParticulas();
+    if (fr > 0) for (const p of particulas) { p.x -= p.vx * fr; p.y -= p.vy * fr; }
+}
+function dibujarVentanaParticulas() {
     const circulo = true;   // en los dos modos, el modelo es un círculo
     drawingContext.save();
     if (circulo) {
@@ -905,7 +963,7 @@ function drawParticleWindow() {
     // Contorno suave en las partículas que acaban de cambiar de estado
     noFill(); strokeWeight(1.6);
     drawingContext.setLineDash([3, 4]);
-    const ahora = millis();
+    const ahora = relojSim();
     for (const p of particulas) {
         const edad = ahora - (p.flash || -1e9);
         if (edad > 1400) continue;
@@ -1148,6 +1206,9 @@ function setMode(mode) {
         btn.setAttribute('aria-selected', String(m === mode));
     });
     cursor(ARROW);
+    // El grupo de pausa y el enlace pasan a la fila de contexto del modo activo
+    const antes = document.getElementById(mode === 'fases' ? 'btn-leer' : 'btn-reiniciar');
+    for (const id of ['transporte', 'btn-enlace']) antes.parentNode.insertBefore(document.getElementById(id), antes);
 
     // Cada modo tiene su lienzo y su ventana de partículas
     if (mode === 'fases') {
