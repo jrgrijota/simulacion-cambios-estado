@@ -1,0 +1,54 @@
+/* ════════════════════════════════════════════════════
+   ESCENA PROPIA DE «CAMBIOS DE ESTADO»
+   Lo común (cabecera, carril, botones, paneles, retos, mandos sobre el
+   lienzo, móvil) está en css/escena-comun.css, que se carga antes.
+════════════════════════════════════════════════════ */
+
+/* Puntos de color de las sustancias */
+.sustancias [data-sus="alcohol"] .punto { background: #d9e4ff; }
+.sustancias [data-sus="nitrogeno"] .punto { background: #c9d4ff; }
+.sustancias [data-sus="hierro"] .punto { background: #ff8a3c; }
+.sustancias [data-sus="hieloSeco"] .punto { background: #f2f6fa; }
+.sustancias [data-fsus="agua"] .punto { background: #3a9be0; }
+.sustancias [data-fsus="co2"] .punto { background: #e8e8f0; }
+.sustancias [data-fsus="yodo"] .punto { background: #8a4fd8; }
+
+/* Interruptor de la placa: cada posición con su color */
+.mandos-placa .seg-hot[aria-checked="true"]  { background: var(--hot); color: #1a0d07; }
+.mandos-placa .seg-cold[aria-checked="true"] { background: var(--cold); color: #06213a; }
+.mandos-placa .seg-off[aria-checked="true"]  { background: var(--muted); color: var(--bg1); }
+
+/* Mandos del diagrama: sin separación general (la llevan sus filas) */
+.mandos-fases { gap: 0; }
+
+@media (max-width: 760px) {
+    #btn-leer { order: 3; }
+}
+
+/* ── Ampliar la gráfica: ⤢ en la esquina y ✕ en la ampliada ── */
+.boton-zoom {
+    position: absolute; display: inline-flex; align-items: center; justify-content: center;
+    height: calc(var(--u) * 28); padding: 0; border-radius: calc(var(--u) * 8);
+    border: 1.5px solid #6f8aa1; background: #eef5fb; color: #24323f;
+    font: 700 calc(var(--u) * var(--l16)) system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 0 rgba(7, 26, 43, .35);
+}
+.boton-zoom:hover, .boton-zoom[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.boton-zoom:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.boton-zoom-cerrar { height: calc(var(--u) * 32); font-size: calc(var(--u) * var(--l17)); }
+body.theme-contrast .boton-zoom { background: #000; color: #fff; border-color: #ffff00; }
+.boton-zoom[hidden] { display: none; }
+
+/* ── Aviso de la versión anterior (discreto, abajo a la izquierda, lejos del sello; se puede cerrar) ── */
+.aviso-clasica {
+    position: fixed; left: 14px; bottom: 6px; z-index: 30; display: flex; align-items: center; gap: 6px;
+    padding: 2px 3px 2px 12px; border-radius: 999px; background: var(--hundido, rgba(0,0,0,.25)); border: 1.5px solid var(--line, #8884);
+    color: var(--muted, inherit); font: 500 .8rem system-ui, sans-serif; white-space: nowrap;
+}
+.aviso-clasica[hidden] { display: none; }
+.aviso-clasica a { color: var(--accent); font-weight: 600; }
+.aviso-clasica small { font-size: .74rem; opacity: .85; }
+.aviso-clasica .boton-cerrar { flex: none; width: 22px; height: 22px; min-width: 0; padding: 0; font-size: .72rem; }
+@media (max-width: 760px) {
+    .aviso-clasica { position: static; margin: 0 10px 8px; white-space: normal; width: fit-content; }
+    .aviso-clasica small { display: none; }
+}
