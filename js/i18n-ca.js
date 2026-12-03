@@ -424,4 +424,11 @@ window.I18N_CA = {
     "Modelo de átomos": "Model d'àtoms",
     "Modelo de moléculas": "Model de molècules",
     "Modelo: así imaginamos los átomos de hierro": "Model: així ens imaginem els àtoms de ferro",
+    // Enlace para clase (v1.3)
+    "Enlace para clase": "Enllaç per a classe",
+    "Copia un enlace que abre la simulación tal como está ahora": "Copia un enllaç que obre la simulació tal com està ara",
+    "el modo {m} con {s}": "el mode {m} amb {s}",
+    "a {T} °C y {P} atm": "a {T} °C i {P} atm",
+    "con la placa calentando al {n} %": "amb la placa escalfant al {n} %",
+    "con la placa enfriando al {n} %": "amb la placa refredant al {n} %"
 };

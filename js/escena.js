@@ -270,7 +270,7 @@ function drawCristal() {
 function drawLiquido(ySup, hLiq) {
     if (hLiq < 0.5) return;
     const hierro = sus === SUSTANCIAS.hierro;
-    const ola = (x) => sin(x * 0.045 + frameCount * 0.05) * 3;
+    const ola = (x) => sin(x * 0.045 + pasosSim * 0.05) * 3;
     const ctx = drawingContext;
     if (hierro) {
         const g = ctx.createLinearGradient(VASO.x, 0, VASO.x + VASO.w, 0);
@@ -301,7 +301,7 @@ function drawAireTemblor(ySup) {
     if (estado.fg <= 0.02 || MOV_REDUCIDO) return;
     noFill(); stroke(255, 255, 255, 34 * estado.fg); strokeWeight(2.5);
     for (let i = 0; i < 4; i++) {
-        const x0 = VASO.x + 50 + i * 55, t = frameCount * 0.04 + i;
+        const x0 = VASO.x + 50 + i * 55, t = pasosSim * 0.04 + i;
         beginShape();
         for (let y = VASO.y + 50; y < ySup - 12; y += 8) vertex(x0 + sin(y * 0.06 + t) * 4, y);
         endShape();
@@ -397,8 +397,7 @@ function drawTrozos(ySup, hLiq) {
         return { i, w: w * Math.cbrt(m), h: (hierro ? w * 0.76 : w * 0.9) * Math.pow(m, 0.4), rot, m, vivo: m > 0.02 };
     });
     const hayLiq = hLiq > 1;
-    if (!MOV_REDUCIDO) fisicaTrozos(T, ySup, hayLiq);
-    else fisicaTrozos(T, ySup, hayLiq);
+    if (pasosFotograma > 0) fisicaTrozos(T, ySup, hayLiq);   // en pausa los trozos se quedan quietos
 
     const ink = THEME.ink || '#000';
     let solCol = color(sus.col.solid);
@@ -409,9 +408,8 @@ function drawTrozos(ySup, hLiq) {
         const q = trozosVivos.t[t.i];
         // Giro: en el fondo conserva su postura; al flotar se endereza y se mece con el agua
         const flotando = hayLiq && q.y + t.h / 2 < VASO.y + VASO.h - 6;
-        const objetivo = flotando ? t.rot * 0.35 + (MOV_REDUCIDO ? 0 : sin(frameCount * 0.025 + t.i * 1.9) * 2.5) : t.rot;
-        q.vr = q.vr * 0.9 + (objetivo - q.rot) * 0.01;
-        q.rot += q.vr;
+        const objetivo = flotando ? t.rot * 0.35 + (MOV_REDUCIDO ? 0 : sin(pasosSim * 0.025 + t.i * 1.9) * 2.5) : t.rot;
+        if (pasosFotograma > 0) { q.vr = q.vr * 0.9 + (objetivo - q.rot) * 0.01; q.rot += q.vr; }
         push(); translate(q.x, q.y); rotate(radians(q.rot));
         const w = t.w, h = t.h, r = Math.min(w, h) * (0.12 + 0.3 * (1 - t.m));
         stroke(ink); strokeWeight(3);
@@ -434,11 +432,11 @@ function drawTrozos(ySup, hLiq) {
 
 function drawBurbujasV(ySup, hLiq) {
     const hirviendo = estado.tramo === 'vaporizacion' && potencia > 0;
-    if (hirviendo && random() < potencia * 0.9) burbujasV.push({ x: random(VASO.x + 20, TH.x - 24), y: VASO.y + VASO.h - 6, r: random(4, 9), v: random(1.2, 2.6) });
+    if (hirviendo && pasosFotograma > 0 && random() < potencia * 0.9) burbujasV.push({ x: random(VASO.x + 20, TH.x - 24), y: VASO.y + VASO.h - 6, r: random(4, 9), v: random(1.2, 2.6) });
     noFill(); stroke(255, 255, 255, 200); strokeWeight(2.2);
     for (let i = burbujasV.length - 1; i >= 0; i--) {
         const b = burbujasV[i];
-        b.y -= b.v; b.r += 0.03; b.x += random(-0.5, 0.5);
+        if (pasosFotograma > 0) { b.y -= b.v; b.r += 0.03; b.x += random(-0.5, 0.5); }
         if (b.y < ySup + 3 || hLiq < 3) { burbujasV.splice(i, 1); continue; }
         circle(b.x, b.y, b.r * 2);
         point(b.x - b.r * 0.35, b.y - b.r * 0.35);
@@ -447,12 +445,12 @@ function drawBurbujasV(ySup, hLiq) {
 
 function drawGotasV(ySup) {
     const condensando = estado.tramo === 'vaporizacion' && potencia < 0;
-    if (condensando && random() < -potencia * 0.5) gotasV.push({ x: random(VASO.x + 20, TH.x - 24), y: VASO.y + 24, r: 1.5, v: 0 });
+    if (condensando && pasosFotograma > 0 && random() < -potencia * 0.5) gotasV.push({ x: random(VASO.x + 20, TH.x - 24), y: VASO.y + 24, r: 1.5, v: 0 });
     const c = color(sus === SUSTANCIAS.agua ? '#3a9be0' : sus.col.liquid);
     stroke(THEME.ink || '#000'); strokeWeight(1.5); fill(c);
     for (let i = gotasV.length - 1; i >= 0; i--) {
         const g = gotasV[i];
-        if (g.r < 5.5) g.r += 0.05; else { g.v += 0.3; g.y += g.v; }
+        if (pasosFotograma > 0) { if (g.r < 5.5) g.r += 0.05; else { g.v += 0.3; g.y += g.v; } }
         if (g.y > ySup) { gotasV.splice(i, 1); continue; }
         ellipse(g.x, g.y + g.r * 0.4, g.r * 1.8, g.r * 2.3);
     }

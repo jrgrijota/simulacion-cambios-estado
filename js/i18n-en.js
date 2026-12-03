@@ -428,4 +428,11 @@ window.I18N_EN = {
     "Modelo de átomos": "Atom model",
     "Modelo de moléculas": "Molecule model",
     "Modelo: así imaginamos los átomos de hierro": "Model: how we picture the iron atoms",
+    // Enlace para clase (v1.3)
+    "Enlace para clase": "Class link",
+    "Copia un enlace que abre la simulación tal como está ahora": "Copies a link that opens the simulation just as it is now",
+    "el modo {m} con {s}": "the {m} mode with {s}",
+    "a {T} °C y {P} atm": "at {T} °C and {P} atm",
+    "con la placa calentando al {n} %": "with the plate heating at {n} %",
+    "con la placa enfriando al {n} %": "with the plate cooling at {n} %"
 };

@@ -424,4 +424,11 @@ window.I18N_GL = {
     "Modelo de átomos": "Modelo de átomos",
     "Modelo de moléculas": "Modelo de moléculas",
     "Modelo: así imaginamos los átomos de hierro": "Modelo: así imaxinamos os átomos de ferro",
+    // Enlace para clase (v1.3)
+    "Enlace para clase": "Ligazón para a clase",
+    "Copia un enlace que abre la simulación tal como está ahora": "Copia unha ligazón que abre a simulación tal como está agora",
+    "el modo {m} con {s}": "o modo {m} con {s}",
+    "a {T} °C y {P} atm": "a {T} °C e {P} atm",
+    "con la placa calentando al {n} %": "coa placa quentando ao {n} %",
+    "con la placa enfriando al {n} %": "coa placa arrefriando ao {n} %"
 };
