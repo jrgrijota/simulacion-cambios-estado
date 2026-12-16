@@ -695,7 +695,7 @@ function drawRastroYPunto() {
     etiquetaEje(fmtT(fT) + ' °C', x, DPLOT.y1 - 12, CENTER);
     etiquetaEje(fmtP(fP) + ' atm', DPLOT.x0 + 4, y - 11, LEFT);
 
-    cursor(dist(mouseX, mouseY, x, y) < 18 || arrastrando ? 'grab' : (dentroDiagrama(mouseX, mouseY) ? 'crosshair' : ARROW));
+    cursor(dist(mouseX, mouseY, x, y) < 18 || arrastrando ? 'pointer' : (dentroDiagrama(mouseX, mouseY) ? 'crosshair' : ARROW));
 }
 
 function etiquetaEje(txt, x, y, alin) {
