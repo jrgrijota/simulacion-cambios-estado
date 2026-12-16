@@ -620,7 +620,7 @@ function drawRastroYPuntoF(sit, cel) {
     // Sello del cambio
     if (cel) drawSelloF(cel, x, y);
 
-    cursor(dist(mouseX, mouseY, x, y) < 22 || arrastrando ? 'grab' : (dentroDiagrama(mouseX, mouseY) ? 'crosshair' : ARROW));
+    cursor(dist(mouseX, mouseY, x, y) < 22 || arrastrando ? 'pointer' : (dentroDiagrama(mouseX, mouseY) ? 'crosshair' : ARROW));
 }
 
 
