@@ -495,6 +495,7 @@ function drawMarcoModelo() {
     const fs = MODELO.rotulo;
     textSize(fs); textStyle(BOLD);
     const w = min(2 * r + 48, textWidth(txt) + 56), h = fs * 2.1;
+    if (textWidth(txt) > w - 28) textSize(textSize() * (w - 28) / textWidth(txt), 'fija');   // si no cabe en el rótulo, se encoge lo justo
     const y = cy + r - h * 0.45;
     stroke(THEME.accent); strokeWeight(2.5); fill(THEME.pillBg || THEME.panelBg);
     rect(cx - w / 2, y, w, h, h / 2);
@@ -644,9 +645,15 @@ function drawPanelEstado(m) {
         text(i18n.t(F.nombre), x + pad + 26, fy + 10);
         textAlign(RIGHT, CENTER); text(Math.round(frac * 100) + ' %', x + w - pad, fy + 10);
         textStyle(NORMAL);
-        textFont(FUENTE_TEXTO); textSize(14); textLeading(18); textAlign(LEFT, TOP);
+        textFont(FUENTE_TEXTO); textSize(14); textAlign(LEFT, TOP);
         fill(activo ? THEME.text : THEME.textDim);
-        textoCaja(i18n.t(F.txt), x + pad + 26, fy + 24, w - 2 * pad - 26, 40);
+        // Las líneas que quepan en la fila (con la letra ya agrandada); si no cabe, se encoge lo justo
+        const tF = i18n.t(F.txt), wF = w - 2 * pad - 26;
+        let lead = Math.max(18, textSize() * 1.22);
+        const maxL = Math.max(2, Math.floor((fila - 22) / lead));
+        while (partirLineas(tF, wF).length > maxL && textSize() > 12) { textSize(textSize() - 0.5, 'fija'); lead = Math.max(16, textSize() * 1.22); }
+        textLeading(lead);
+        textoCaja(tF, x + pad + 26, fy + 24, wF, maxL * lead);
         textFont(THEME.fun ? 'Fredoka' : FUENTE_TEXTO);
     });
 }

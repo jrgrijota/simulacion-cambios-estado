@@ -300,7 +300,7 @@ function drawTermometroF(yp, sit, cel, ink) {
     vertex(hx + 124, 40); quadraticVertex(hx + 124, 52, hx + 112, 52); vertex(hx, 52); endShape(CLOSE);
     textFont('Fredoka'); textStyle(BOLD);
     const txt = fmtT(fT) + ' °C';
-    textSize(36); textSize(min(36, 36 * 104 / textWidth(txt)));
+    textSize(36); textSize(min(36, 36 * 104 / textWidth(txt)), 'fija');
     noStroke(); fill('#ffffff'); textAlign(LEFT, CENTER); text(txt, hx + 12, 27);
 
     // Etiqueta del cambio que está ocurriendo
