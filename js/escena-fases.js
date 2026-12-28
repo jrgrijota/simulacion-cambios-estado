@@ -174,8 +174,10 @@ function drawCilindro(sit, cel) {
     stroke(ink); strokeWeight(3.5); fill('#2f4558'); rect(40, 316, 260, 44, 14);
     noStroke(); fill('#46627a'); rect(42, 318, 256, 10, 5);
     stroke(ink); strokeWeight(2); fill('#2ee6a6'); circle(62, 343, 12);
-    noStroke(); fill('#e3edf5'); textFont(FUENTE_TEXTO); textStyle(NORMAL); textSize(14); textAlign(CENTER, CENTER);
-    text(i18n.t('Termostato · mantiene {T} °C', { T: fmtT(fT) }), 178, 342);
+    noStroke(); fill('#e3edf5'); textFont(FUENTE_TEXTO); textStyle(NORMAL); textSize(14); textAlign(LEFT, CENTER);
+    const tTermo = i18n.t('Termostato · mantiene {T} °C', { T: fmtT(fT) }), wTermo = textWidth(tTermo);
+    if (wTermo > 214) textSize(textSize() * 214 / wTermo, 'fija');   // a la derecha del piloto, sin pisarlo
+    text(tTermo, 78, 342);
 
     // Cantidades: altura de lo condensado y posición del émbolo
     const fs = fasesFr.fs, fl = fasesFr.fl, fg = fasesFr.fg;
@@ -300,7 +302,7 @@ function drawTermometroF(yp, sit, cel, ink) {
     vertex(hx + 124, 40); quadraticVertex(hx + 124, 52, hx + 112, 52); vertex(hx, 52); endShape(CLOSE);
     textFont('Fredoka'); textStyle(BOLD);
     const txt = fmtT(fT) + ' °C';
-    textSize(36); textSize(min(36, 36 * 104 / textWidth(txt)));
+    textSize(36); textSize(min(36, 36 * 104 / textWidth(txt)), 'fija');
     noStroke(); fill('#ffffff'); textAlign(LEFT, CENTER); text(txt, hx + 12, 27);
 
     // Etiqueta del cambio que está ocurriendo
@@ -739,15 +741,19 @@ function drawPiensa() {
     text(i18n.t('Piensa y comprueba'), x + 22, y + 30);
     textStyle(NORMAL);
     const lista = RETOS_TXT[claveDiagrama()].map(t => i18n.t(t));
-    let fs = m ? 15 : 14, bloques;
+    let fs = m ? 15 : 14, bloques, lh, cuantas = lista.length;
+    // Interlineado con la letra ya agrandada (textSize() devuelve el tamaño real dibujado)
     for (let i = 0; i < 5; i++) {
-        textFont(FUENTE_TEXTO); textSize(fs);
+        textFont(FUENTE_TEXTO); textSize(fs); lh = textSize() * 1.22;
         bloques = lista.map(t => partirLineas(t, w - 52 - 16));
-        const alto = (m ? 50 : 46) + bloques.reduce((a, b) => a + b.length * fs * 1.25 + (m ? 12 : 8), 0);
-        if (alto <= h) break;
+        const alto = (m ? 50 : 46) + bloques.reduce((a, b) => a + b.length * lh + (m ? 12 : 8), 0);
+        if (alto <= h || fs - 0.7 < 11) break;   // nunca por debajo de la letra mínima
         fs -= 0.7;
     }
-    const lh = fs * 1.25;
+    // Si ni así caben todas, se enseñan las que quepan enteras
+    let usado = (m ? 50 : 46);
+    for (let i = 0; i < bloques.length; i++) { usado += bloques[i].length * lh + (m ? 12 : 8); if (usado > h + 4) { cuantas = Math.max(1, i); break; } }
+    bloques = bloques.slice(0, cuantas);
     let yy = y + (m ? 58 : 54);
     bloques.forEach((ls, i) => {
         noFill(); stroke(THEME.textDim); strokeWeight(2); circle(x + 32, yy - 5, 20);

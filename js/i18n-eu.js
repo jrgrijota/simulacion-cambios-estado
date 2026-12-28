@@ -1,5 +1,10 @@
 // Traducciones al euskera (se usan con ?lang=eu). Ver js/i18n.js.
 window.I18N_EU = {
+  // Pestañas del móvil girado
+  "Experimento": "Esperimentua",
+  "Explicación": "Azalpena",
+  "Gráfica": "Grafikoa",
+  "Qué se ve": "Zer ikusten da",
     // Título de la página
     'Cambios de estado — Simulación interactiva': 'Egoera-aldaketak — Simulazio interaktiboa',
 

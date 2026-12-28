@@ -1,5 +1,10 @@
 // Traducciones al gallego (se usan con ?lang=gl). Ver js/i18n.js.
 window.I18N_GL = {
+  // Pestañas del móvil girado
+  "Experimento": "Experimento",
+  "Explicación": "Explicación",
+  "Gráfica": "Gráfica",
+  "Qué se ve": "Que se ve",
     // Título de la página
     'Cambios de estado — Simulación interactiva': 'Cambios de estado — Simulación interactiva',
 

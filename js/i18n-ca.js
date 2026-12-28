@@ -1,5 +1,10 @@
 // Traducciones al catalán (se usan con ?lang=ca). Ver js/i18n.js.
 window.I18N_CA = {
+  // Pestañas del móvil girado
+  "Experimento": "Experiment",
+  "Explicación": "Explicació",
+  "Gráfica": "Gràfica",
+  "Qué se ve": "Què es veu",
     // Título de la página
     'Cambios de estado — Simulación interactiva': 'Canvis d\'estat — Simulació interactiva',
 
