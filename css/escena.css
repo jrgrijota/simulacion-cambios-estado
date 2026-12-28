@@ -67,3 +67,12 @@ body.theme-contrast .boton-zoom { background: #000; color: #fff; border-color: #
     .sus-info { order: 3; flex: 1 1 320px; }
     .barra-sus #btn-reiniciar { order: 2; }
 }
+
+/* Letra de 15 px en el portátil: la marca de 1 atm se aparta del máximo de la barra y,
+   en el diagrama, sobra la nota (el panel ya dice que se mueve el punto) */
+#marca-1atm { transform: translateX(-80%); }
+@media (min-width: 761px) and (min-height: 561px) {
+    .mandos-fases .nota-mando { display: none; }
+    .mandos-fases .slider-bounds { margin-bottom: calc(var(--u) * 5); }
+    .mandos-fases .ejemplos { gap: calc(var(--u) * 6) calc(var(--u) * 10); }
+}
