@@ -1,5 +1,10 @@
 // Traducciones al inglés (se usan con ?lang=en). Ver js/i18n.js.
 window.I18N_EN = {
+  // Pestañas del móvil girado
+  "Experimento": "Experiment",
+  "Explicación": "Explanation",
+  "Gráfica": "Graph",
+  "Qué se ve": "What you see",
     // Título de la página
     'Cambios de estado — Simulación interactiva': 'Changes of state — Interactive simulation',
 

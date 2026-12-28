@@ -809,3 +809,15 @@ function colorCurva(tramo) {
 function colorCurvaTexto(tramo) {
     return { solido: THEME.paperSolid, liquido: THEME.paperLiquid, gas: THEME.paperGas }[tramo] || THEME.paperInk;
 }
+
+// ── Móvil girado (escena-comun v1.6) ─────────────────────────────
+// Lo principal, entero y grande; lo demás, en pestañas (rectángulos en unidades del lienzo de escritorio)
+window.LETRA_APAISADO = true;
+window.VISTAS_APAISADO = () => CV_H < 680 ? [   // diagrama de fases
+    { nombre: 'Experimento', x: 0, y: 0, w: 914, h: 652 },
+    { nombre: 'Explicación', x: 914, y: 0, w: 416, h: 652 },
+] : [
+    { nombre: 'Experimento', x: 0, y: 0, w: 890, h: 546 },
+    { nombre: 'Explicación', x: 890, y: 14, w: 440, h: 512 },
+    { nombre: 'Gráfica', x: 0, y: 0, w: 900, h: 430, entrar() { if (!ZOOM) ampliarGrafica(); }, salir() { cerrarZoom(); } },
+];

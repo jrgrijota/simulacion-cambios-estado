@@ -1,6 +1,11 @@
 // Traducció de la interfície al valencià, norma de l’AVL (s’usa amb ?lang=va). Vegeu js/i18n.js.
 // Partix del català (i18n-ca.js) adaptat al valencià; per a afegir textos, editeu este fitxer directament.
 window.I18N_VA = {
+  // Pestañas del móvil girado
+  "Experimento": "Experiment",
+  "Explicación": "Explicació",
+  "Gráfica": "Gràfica",
+  "Qué se ve": "Què es veu",
   "Cambios de estado — Simulación interactiva": "Canvis d'estat — Simulació interactiva",
   "Cambios de estado": "Canvis d'estat",
   "Sólido · Líquido · Gas": "Sòlid · Líquid · Gas",
